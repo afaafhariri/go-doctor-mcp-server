@@ -2,3 +2,4 @@ GEMINI.md
 .claude/
 .gemini/
 /bin
+test_server.sh

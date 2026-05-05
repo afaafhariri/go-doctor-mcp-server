@@ -16,6 +16,7 @@ func main() {
 	toolCall := flag.Bool("tool-call", false, "Call a tool: --tool-call <name> [args...]")
 	project := flag.String("project", os.Getenv("GOOGLE_CLOUD_PROJECT"), "Google Cloud Project ID for Vertex AI")
 	location := flag.String("location", "us-central1", "Google Cloud Location for Vertex AI")
+	addr := flag.String("addr", "", "Streamable HTTP server address (e.g. http://localhost:8080/mcp); defaults to command transport")
 	flag.Parse()
 
 	if !*listTools && !*toolCall {
@@ -25,11 +26,16 @@ func main() {
 	ctx := context.Background()
 	client := mcp.NewClient(&mcp.Implementation{Name: "mcp-client", Version: "v1.0.0"}, nil)
 
-	transport := &mcp.CommandTransport{
-		Command: exec.Command("./bin/server",
-			"--project", *project,
-			"--location", *location,
-		),
+	var transport mcp.Transport
+	if *addr != "" {
+		transport = &mcp.StreamableClientTransport{Endpoint: *addr}
+	} else {
+		transport = &mcp.CommandTransport{
+			Command: exec.Command("./bin/server",
+				"--project", *project,
+				"--location", *location,
+			),
+		}
 	}
 
 	session, err := client.Connect(ctx, transport, nil)
